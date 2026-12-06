@@ -1,0 +1,9 @@
+Model,Accuracy,Macro_F1,Weighted_F1,At_Risk_Recall
+XGBoost (Tuned),80.52,0.7895,0.8073,84.42
+SVM (RBF Kernel),81.27,0.7838,0.8158,84.42
+Logistic Regression,81.9,0.7789,0.822,85.43
+Voting Ensemble (XGB+RF+MLP),81.15,0.777,0.814,85.18
+Random Forest (Tuned),79.78,0.7727,0.7989,84.92
+Stacking Ensemble,80.77,0.7697,0.8088,86.43
+MLP (ANN),79.9,0.7319,0.8018,84.67
+Decision Tree,75.91,0.7316,0.7618,82.16

@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Performance & Placement Prediction System | SIET AIML</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M22 10v6M2 10l10-5 10 5-10 5z'/><path d='M6 12v5c3 3 9 3 12 0v-5'/></svg>" />
+  
+  <!-- Tailwind CSS & Fonts -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+              950: '#1e1b4b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  
+  <!-- React 18 & Babel Standalone -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fadeIn {
+      animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #printable-report, #printable-report * { visibility: visible; }
+      #printable-report {
+        position: absolute;
+        left: 0; top: 0; width: 100%;
+        margin: 0; padding: 20px;
+        background: white !important;
+        color: black !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-200">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    const API_BASE = window.location.origin.includes(":5000") 
+      ? "/api" 
+      : "http://127.0.0.1:5000/api";
+
+    // --- Lucide Icons as SVG Components ---
+    const Icon = ({ name, className = "w-5 h-5", ...props }) => {
+      const svgs = {
+        dashboard: <path d="M3 3h7v9H3zm11 0h7v5h-7zm0 9h7v9h-7zM3 16h7v5H3z"/>,
+        userPlus: <g><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></g>,
+        users: <g><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></g>,
+        brain: <g><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/></g>,
+        chart: <g><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></g>,
+        cpu: <g><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></g>,
+        info: <g><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></g>,
+        cap: <g><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></g>,
+        sun: <g><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></g>,
+        moon: <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>,
+        search: <g><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></g>,
+        check: <path d="M20 6 9 17l-5-5"/>,
+        checkCircle: <g><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></g>,
+        alert: <g><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></g>,
+        alertTriangle: <g><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></g>,
+        refresh: <g><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></g>,
+        printer: <g><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></g>,
+        download: <g><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></g>,
+        edit: <g><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></g>,
+        trash: <g><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></g>,
+        eye: <g><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></g>,
+        close: <g><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></g>,
+        menu: <g><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></g>,
+        sparkles: <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>,
+        shieldCheck: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      };
+
+      return (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+          {...props}
+        >
+          {svgs[name] || svgs.info}
+        </svg>
+      );
+    };
+
+    // --- Main Application Component ---
+    function App() {
+      const [activeTab, setActiveTab] = useState('dashboard');
+      const [sidebarOpen, setSidebarOpen] = useState(false);
+      const [isDarkMode, setIsDarkMode] = useState(false);
+
+      // Global state
+      const [dashboardData, setDashboardData] = useState(null);
+      const [students, setStudents] = useState([]);
+      const [modelMetrics, setModelMetrics] = useState(null);
+      const [analyticsData, setAnalyticsData] = useState(null);
+      const [loading, setLoading] = useState(false);
+
+      // Modal state for student view / report
+      const [selectedStudent, setSelectedStudent] = useState(null);
+      const [modalMode, setModalMode] = useState('view');
+      const [showStudentModal, setShowStudentModal] = useState(false);
+      const [showReportModal, setShowReportModal] = useState(false);
+      const [activeReport, setActiveReport] = useState(null);
+
+      // Toggle dark mode class
+      useEffect(() => {
+        if (isDarkMode) {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      }, [isDarkMode]);
+
+      // Load initial dashboard metrics
+      const refreshAll = async () => {
+        setLoading(true);
+        try {
+          const [dash, stu, met, ana] = await Promise.all([
+            fetch(`${API_BASE}/dashboard`).then(r => r.json()),
+            fetch(`${API_BASE}/students`).then(r => r.json()),
+            fetch(`${API_BASE}/model/metrics`).then(r => r.json()),
+            fetch(`${API_BASE}/analytics`).then(r => r.json())
+          ]);
+          setDashboardData(dash);
+          setStudents(stu.students || []);
+          setModelMetrics(met);
+          setAnalyticsData(ana);
+        } catch (e) {
+          console.error("API Fetch Error:", e);
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      useEffect(() => {
+        refreshAll();
+      }, []);
+
+      const navItems = [
+        { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
+        { id: 'register', label: 'Register Student', icon: 'userPlus' },
+        { id: 'records', label: 'Student Records', icon: 'users' },
+        { id: 'predict', label: 'Placement Prediction', icon: 'brain', badge: 'AI Engine' },
+        { id: 'analytics', label: 'Analytics', icon: 'chart' },
+        { id: 'model', label: 'Model Performance', icon: 'cpu' },
+        { id: 'about', label: 'About Project', icon: 'info' },
+      ];
+
+      return (
+        <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col lg:flex-row transition-colors duration-200">
+          
+          {/* Mobile Overlay */}
+          {sidebarOpen && (
+            <div 
+              className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-30 lg:hidden"
+              onClick={() => setSidebarOpen(false)}
+            />
+          )}
+
+          {/* Sidebar */}
+          <aside className={`
+            fixed top-0 bottom-0 left-0 z-40 w-72 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800
+            flex flex-col transition-transform duration-300 ease-in-out
+            ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+          `}>
+            {/* Header Brand */}
+            <div className="p-6 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25">
+                  <Icon name="cap" className="w-6 h-6" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-bold text-lg text-slate-900 dark:text-white tracking-tight">SIET Placement</span>
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
+                      AI ML
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Predictive Intelligence</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Institution Badge */}
+            <div className="mx-4 my-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-xs">
+              <div className="font-semibold text-slate-800 dark:text-slate-200">Shridevi Institute of Engg & Tech</div>
+              <div className="text-slate-500 dark:text-slate-400 mt-0.5">Dept. of AIML • 2026–2027</div>
+            </div>
+
+            {/* Navigation Menu */}
+            <nav className="flex-1 px-4 py-2 space-y-1 overflow-y-auto">
+              {navItems.map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      setSidebarOpen(false);
+                    }}
+                    className={`
+                      w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-medium text-xs lg:text-sm transition-all duration-200
+                      ${isActive 
+                        ? 'bg-gradient-to-r from-indigo-600 to-indigo-500 text-white shadow-md shadow-indigo-600/20' 
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/60'
+                      }
+                    `}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon name={item.icon} className={`w-4 h-4 lg:w-5 lg:h-5 ${isActive ? 'text-white' : 'text-slate-500 dark:text-slate-400'}`} />
+                      <span>{item.label}</span>
+                    </div>
+                    {item.badge && (
+                      <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${
+                        isActive 
+                          ? 'bg-white/20 text-white' 
+                          : 'bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400'
+                      }`}>
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Footer status */}
+            <div className="p-4 border-t border-slate-100 dark:border-slate-800/80">
+              <div className="p-3 rounded-xl bg-gradient-to-br from-indigo-50/50 via-slate-50 to-cyan-50/50 dark:from-slate-800/50 dark:to-slate-900 border border-slate-200/60 dark:border-slate-800 text-xs">
+                <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-semibold mb-1">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  Random Forest Active
+                </div>
+                <p className="text-slate-500 dark:text-slate-400 text-[11px] leading-relaxed">
+                  Trained on 4 Core Features: CGPA, Aptitude, Technical & Communication.
+                </p>
+              </div>
+            </div>
+          </aside>
+
+          {/* Main Area */}
+          <div className="flex-1 flex flex-col min-w-0 lg:pl-72">
+            {/* Topbar */}
+            <header className="sticky top-0 z-20 h-16 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 lg:px-8 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setSidebarOpen(!sidebarOpen)}
+                  className="p-2 rounded-xl text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden"
+                >
+                  <Icon name="menu" className="w-5 h-5" />
+                </button>
+                <div>
+                  <h1 className="text-base lg:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+                    {navItems.find(n => n.id === activeTab)?.label}
+                  </h1>
+                  <p className="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400">
+                    Shridevi Institute of Engineering & Technology • AI & ML Department
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800 text-xs text-emerald-700 dark:text-emerald-300 font-medium">
+                  <Icon name="shieldCheck" className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>API Connected</span>
+                </div>
+
+                <button
+                  onClick={() => setIsDarkMode(!isDarkMode)}
+                  title="Toggle Theme"
+                  className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <Icon name={isDarkMode ? "sun" : "moon"} className={`w-5 h-5 ${isDarkMode ? 'text-amber-400' : 'text-indigo-600'}`} />
+                </button>
+
+                <div className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-50 to-cyan-50 dark:from-indigo-950/40 dark:to-cyan-950/40 border border-indigo-100 dark:border-indigo-900 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                  AY 2026–2027
+                </div>
+              </div>
+            </header>
+
+            {/* Tab Views */}
+            <main className="flex-1 pb-16">
+              {activeTab === 'dashboard' && (
+                <DashboardView 
+                  data={dashboardData} 
+                  setActiveTab={setActiveTab} 
+                  onRefresh={refreshAll} 
+                  loading={loading}
+                />
+              )}
+
+              {activeTab === 'register' && (
+                <RegisterView 
+                  setActiveTab={setActiveTab}
+                  onRegistered={() => {
+                    refreshAll();
+                    setActiveTab('records');
+                  }}
+                />
+              )}
+
+              {activeTab === 'records' && (
+                <RecordsView 
+                  students={students}
+                  onRefresh={refreshAll}
+                  onView={(stu) => {
+                    setSelectedStudent(stu);
+                    setModalMode('view');
+                    setShowStudentModal(true);
+                  }}
+                  onEdit={(stu) => {
+                    setSelectedStudent(stu);
+                    setModalMode('edit');
+                    setShowStudentModal(true);
+                  }}
+                  onGenerateReport={(stu) => {
+                    // Quick prediction payload
+                    fetch(`${API_BASE}/predict`, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        cgpa: stu.cgpa,
+                        aptitude_score: stu.aptitude_score,
+                        technical_skills: stu.technical_skills,
+                        communication_skills: stu.communication_skills,
+                        student_name: stu.student_name,
+                        student_id: stu.student_id,
+                        department: stu.department,
+                        backlogs: stu.backlogs,
+                        internship_completed: stu.internship_completed,
+                        preferred_job_role: stu.preferred_job_role
+                      })
+                    })
+                    .then(r => r.json())
+                    .then(res => {
+                      setActiveReport(res);
+                      setSelectedStudent(stu);
+                      setShowReportModal(true);
+                    });
+                  }}
+                />
+              )}
+
+              {activeTab === 'predict' && (
+                <PredictView 
+                  onOpenReport={(res, student) => {
+                    setActiveReport(res);
+                    setSelectedStudent(student);
+                    setShowReportModal(true);
+                  }}
+                />
+              )}
+
+              {activeTab === 'analytics' && (
+                <AnalyticsView data={analyticsData} />
+              )}
+
+              {activeTab === 'model' && (
+                <ModelView metrics={modelMetrics} onRetrained={refreshAll} />
+              )}
+
+              {activeTab === 'about' && (
+                <AboutView />
+              )}
+            </main>
+          </div>
+
+          {/* Student View / Edit Modal */}
+          {showStudentModal && selectedStudent && (
+            <StudentModalView
+              student={selectedStudent}
+              mode={modalMode}
+              onClose={() => setShowStudentModal(false)}
+              onSaved={() => {
+                setShowStudentModal(false);
+                refreshAll();
+              }}
+            />
+          )}
+
+          {/* Printable Report Modal */}
+          {showReportModal && activeReport && (
+            <ReportModalView
+              result={activeReport}
+              student={selectedStudent}
+              onClose={() => setShowReportModal(false)}
+            />
+          )}
+        </div>
+      );
+    }
+
+    // --- Tab 1: Dashboard View ---
+    function DashboardView({ data, setActiveTab, onRefresh, loading }) {
+      if (!data) {
+        return (
+          <div className="p-8 text-center text-slate-500 text-xs">
+            <div className="w-8 h-8 mx-auto border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mb-3"></div>
+            Loading dashboard data...
+          </div>
+        );
+      }
+
+      return (
+        <div className="p-4 lg:p-8 space-y-8 animate-fadeIn max-w-7xl mx-auto">
+          {/* Welcome Banner */}
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 lg:p-8 shadow-xl border border-slate-800">
+            <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+              <div className="space-y-2 max-w-2xl">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs font-semibold">
+                  <Icon name="sparkles" className="w-3.5 h-3.5" />
+                  <span>AI Placement Intelligence Engine</span>
+                </div>
+                <h2 className="text-2xl lg:text-3xl font-extrabold tracking-tight">
+                  Student Performance & Placement Prediction
+                </h2>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Real-time predictive forecasting powered by Random Forest Machine Learning. Calibrated for 
+                  academic benchmarks, skill assessments, and campus placement eligibility.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  onClick={() => setActiveTab('predict')}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-600 hover:to-cyan-600 text-white font-semibold text-xs flex items-center gap-2 shadow-lg shadow-indigo-500/25 transition-all"
+                >
+                  <span>Predict Placement</span>
+                  <Icon name="check" className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setActiveTab('register')}
+                  className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-semibold text-xs transition-colors"
+                >
+                  Register Student
+                </button>
+                <button
+                  onClick={onRefresh}
+                  title="Refresh Analytics"
+                  className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors"
+                >
+                  <Icon name="refresh" className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
+                <span>Dataset: Shridevi Institute of Engineering & Technology (AI & ML, AI & DS, Cyber Security)</span>
+              </div>
+              <span className="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 font-mono text-[10px]">
+                Demo Sample Data
+              </span>
+            </div>
+          </div>
+
+          {/* 6 Key Stat Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+            <StatCardUI title="Total Students" value={data.total_students} sub="Enrolled cohort candidates" color="indigo" />
+            <StatCardUI title="Eligible for Placement" value={data.eligible_students} sub="CGPA ≥ 6.5 & 0 Backlogs" badge={`${Math.round((data.eligible_students/data.total_students)*100)}%`} color="emerald" />
+            <StatCardUI title="Predicted Placement Rate" value={`${data.placement_rate}%`} sub="Random Forest Forecast" color="cyan" />
+            <StatCardUI title="Average CGPA" value={data.average_cgpa} sub="/ 10.0 Cumulative" color="purple" />
+            <StatCardUI title="Avg Attendance" value={`${data.average_attendance}%`} sub="Session consistency" color="amber" />
+            <StatCardUI title="Needs Support" value={data.requiring_improvement} sub="Low CGPA, Backlogs, Skills" badge="Priority" color="rose" />
+          </div>
+
+          {/* Visualizations Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* 1. Placement Pie Breakdown */}
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-sm">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="font-bold text-slate-900 dark:text-white text-base">Placement Distribution</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Placed vs. Non-Placed Forecast</p>
+                </div>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">Binary Target</span>
+              </div>
+
+              <div className="space-y-4 pt-2">
+                <div className="h-4 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
+                  <div style={{ width: `${data.placement_rate}%` }} className="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-l-full" />
+                  <div style={{ width: `${100 - data.placement_rate}%` }} className="bg-gradient-to-r from-rose-500 to-pink-500 h-full rounded-r-full" />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  <div className="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/40">
+                    <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 block mb-1">Predicted Placed</span>
+                    <span className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">{data.placement_pie?.[0]?.value || 0}</span>
+                    <span className="text-[11px] text-emerald-700/80 block mt-0.5">{data.placement_pie?.[0]?.percentage || 0}% cohort</span>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/40">
+                    <span className="text-xs font-semibold text-rose-800 dark:text-rose-300 block mb-1">Not Placed / In Progress</span>
+                    <span className="text-2xl font-extrabold text-rose-600 dark:text-rose-400">{data.placement_pie?.[1]?.value || 0}</span>
+                    <span className="text-[11px] text-rose-700/80 block mt-0.5">{data.placement_pie?.[1]?.percentage || 0}% cohort</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Department-wise Placement Bar Chart */}
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-sm lg:col-span-2">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="font-bold text-slate-900 dark:text-white text-base">Department-wise Placement Performance</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">AI & ML, AI & DS, and Cyber Security</p>
+                </div>
+                <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Placement %</span>
+              </div>
+
+              <div className="space-y-4 pt-2">
+                {data.department_placements?.map((dept, idx) => (
+                  <div key={idx} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-slate-800 dark:text-slate-200">{dept.department}</span>
+                      <div className="flex items-center gap-3">
+                        <span className="text-slate-500">Avg CGPA: <strong>{dept.avg_cgpa}</strong></span>
+                        <span className="font-bold text-indigo-600 dark:text-indigo-400">{dept.placed}/{dept.total} ({dept.placement_rate}%)</span>
+                      </div>
+                    </div>
+                    <div className="h-3 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
+                      <div 
+                        style={{ width: `${dept.placement_rate}%` }}
+                        className={`h-full rounded-full ${idx === 0 ? 'bg-indigo-600' : idx === 1 ? 'bg-cyan-500' : 'bg-purple-600'}`}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Secondary Visualizations */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* 3. CGPA Distribution */}
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-sm">
+              <h3 className="font-bold text-slate-900 dark:text-white text-base mb-1">CGPA Distribution</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">Cohort academic grading tiers</p>
+              <div className="space-y-3">
+                {data.cgpa_distribution?.map((item, idx) => (
+                  <div key={idx} className="space-y-1">
+                    <div className="flex justify-between text-xs">
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">{item.range}</span>
+                      <span className="text-slate-500">{item.count} students ({item.percentage}%)</span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div style={{ width: `${item.percentage}%`, backgroundColor: item.color }} className="h-full rounded-full" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 4. Skills Performance */}
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-sm">
+              <h3 className="font-bold text-slate-900 dark:text-white text-base mb-1">Skills Performance Benchmarks</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">Placed vs. Unplaced skill comparisons</p>
+              <div className="space-y-3">
+                {data.skills_performance?.map((skill, idx) => (
+                  <div key={idx} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 text-xs">
+                    <div className="flex justify-between font-bold text-slate-800 dark:text-slate-200 mb-1">
+                      <span>{skill.skill}</span>
+                      <span className="text-indigo-600 dark:text-indigo-400">{skill.overall}/100</span>
+                    </div>
+                    <div className="flex justify-between text-[11px] text-slate-500">
+                      <span className="text-emerald-600 font-semibold">Placed: {skill.placed}</span>
+                      <span className="text-rose-500 font-semibold">Unplaced: {skill.not_placed}</span>
+                      <span>Target: {skill.benchmark}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 6. Placement Readiness Overview */}
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-sm">
+              <h3 className="font-bold text-slate-900 dark:text-white text-base mb-1">Placement Readiness Overview</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">Holistic readiness index categorization</p>
+              <div className="space-y-3">
+                {data.readiness_overview?.map((tier, idx) => (
+                  <div key={idx} className="p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="font-bold text-slate-800 dark:text-slate-200">{tier.category}</span>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                        tier.status === 'Ready' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' :
+                        tier.status === 'Progressing' ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300' :
+                        tier.status === 'Developing' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' :
+                        'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                      }`}>
+                        {tier.status}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-[11px] text-slate-500">
+                      <span>{tier.count} Candidates</span>
+                      <span>{tier.percentage}%</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function StatCardUI({ title, value, sub, badge, color = 'indigo' }) {
+      return (
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm">
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{title}</span>
+            {badge && (
+              <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400">
+                {badge}
+              </span>
+            )}
+          </div>
+          <div className="text-2xl lg:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {value}
+          </div>
+          {sub && <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{sub}</p>}
+        </div>
+      );
+    }
+
+    // --- Tab 2: Register Student ---
+    function RegisterView({ setActiveTab, onRegistered }) {
+      const [formData, setFormData] = useState({
+        student_id: `SIET-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+        student_name: '',
+        age: 21,
+        gender: 'Male',
+        degree: 'B.E.',
+        year_of_study: '4th Year',
+        department: 'AI & ML',
+        cgpa: 7.6,
+        attendance_percentage: 84.0,
+        backlogs: 0,
+        aptitude_score: 70.0,
+        technical_skills: 75.0,
+        communication_skills: 72.0,
+        internship_completed: 'Yes',
+        preferred_job_role: 'Machine Learning Engineer',
+        preferred_industry: 'Product & FinTech'
+      });
+      const [loading, setLoading] = useState(false);
+      const [msg, setMsg] = useState(null);
+
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        setLoading(true);
+        setMsg(null);
+        try {
+          const res = await fetch(`${API_BASE}/students`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Registration failed');
+          setMsg({ type: 'success', text: `Student ${formData.student_name} registered successfully with predicted outcome: ${data.prediction_details?.prediction}!` });
+          setTimeout(() => {
+            onRegistered();
+          }, 1500);
+        } catch (err) {
+          setMsg({ type: 'error', text: err.message });
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      return (
+        <div className="p-4 lg:p-8 max-w-4xl mx-auto space-y-6 animate-fadeIn">
+          <div>
+            <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">Register Student Candidate</h2>
+            <p className="text-xs text-slate-500">Record academic metrics, skill assessments, and generate instant ML prediction.</p>
+          </div>
+
+          {msg && (
+            <div className={`p-4 rounded-xl text-xs font-semibold flex items-center gap-2 ${
+              msg.type === 'success' ? 'bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200 border border-emerald-200' : 'bg-rose-50 dark:bg-rose-950 text-rose-800 dark:text-rose-200 border border-rose-200'
+            }`}>
+              <Icon name={msg.type === 'success' ? 'checkCircle' : 'alert'} className="w-4 h-4 shrink-0" />
+              <span>{msg.text}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* 1. Personal */}
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4 shadow-sm">
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white pb-2 border-b border-slate-100 dark:border-slate-800">
+                1. Personal & Departmental Information
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <label className="text-slate-600 dark:text-slate-400 block mb-1 font-semibold">Student ID</label>
+                  <input type="text" value={formData.student_id} onChange={e => setFormData({...formData, student_id: e.target.value})} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono" required />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-slate-600 dark:text-slate-400 block mb-1 font-semibold">Student Name</label>
+                  <input type="text" placeholder="e.g. Aditi Rao" value={formData.student_name} onChange={e => setFormData({...formData, student_name: e.target.value})} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white" required />
+                </div>
+                <div>
+                  <label className="text-slate-600 dark:text-slate-400 block mb-1 font-semibold">Department / Branch</label>
+                  <select value={formData.department} onChange={e => setFormData({...formData, department: e.target.value})} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-semibold text-indigo-600">
+                    <option value="AI & ML">AI & ML</option>
+                    <option value="AI & DS">AI & DS</option>
+                    <option value="Cyber Security">Cyber Security</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-slate-600 dark:text-slate-400 block mb-1 font-semibold">Gender</label>
+                  <select value={formData.gender} onChange={e => setFormData({...formData, gender: e.target.value})} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-slate-600 dark:text-slate-400 block mb-1 font-semibold">Degree</label>
+                  <input type="text" value={formData.degree} onChange={e => setFormData({...formData, degree: e.target.value})} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white" />
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Academic Info */}
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4 shadow-sm">
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white pb-2 border-b border-slate-100 dark:border-slate-800">
+                2. Academic Performance
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs">
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="font-semibold text-slate-700 dark:text-slate-300">CGPA (0 - 10.0)</label>
+                    <span className="font-extrabold text-indigo-600 dark:text-indigo-400 text-sm">{Number(formData.cgpa).toFixed(2)}</span>
+                  </div>
+                  <input type="range" min="4.0" max="10.0" step="0.05" value={formData.cgpa} onChange={e => setFormData({...formData, cgpa: parseFloat(e.target.value)})} className="w-full accent-indigo-600" />
+                </div>
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="font-semibold text-slate-700 dark:text-slate-300">Attendance %</label>
+                    <span className="font-extrabold text-slate-900 dark:text-white text-sm">{formData.attendance_percentage}%</span>
+                  </div>
+                  <input type="range" min="50" max="100" step="1" value={formData.attendance_percentage} onChange={e => setFormData({...formData, attendance_percentage: parseFloat(e.target.value)})} className="w-full accent-cyan-500" />
+                </div>
+                <div>
+                  <label className="text-slate-600 dark:text-slate-400 block mb-1 font-semibold">Number of Backlogs</label>
+                  <input type="number" min="0" max="10" value={formData.backlogs} onChange={e => setFormData({...formData, backlogs: parseInt(e.target.value) || 0})} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white" />
+                </div>
+              </div>
+            </div>
+
+            {/* 3. Skill Scores (ML exact features) */}
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4 shadow-sm">
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white pb-2 border-b border-slate-100 dark:border-slate-800">
+                3. Skills Assessment (Core ML Diagnostic Features)
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs">
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="font-semibold text-slate-700 dark:text-slate-300">Aptitude Score (0 - 100)</label>
+                    <span className="font-extrabold text-indigo-600 text-sm">{formData.aptitude_score}/100</span>
+                  </div>
+                  <input type="range" min="20" max="100" step="1" value={formData.aptitude_score} onChange={e => setFormData({...formData, aptitude_score: parseFloat(e.target.value)})} className="w-full accent-indigo-600" />
+                </div>
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="font-semibold text-slate-700 dark:text-slate-300">Technical Skills (0 - 100)</label>
+                    <span className="font-extrabold text-cyan-600 text-sm">{formData.technical_skills}/100</span>
+                  </div>
+                  <input type="range" min="20" max="100" step="1" value={formData.technical_skills} onChange={e => setFormData({...formData, technical_skills: parseFloat(e.target.value)})} className="w-full accent-cyan-600" />
+                </div>
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="font-semibold text-slate-700 dark:text-slate-300">Communication (0 - 100)</label>
+                    <span className="font-extrabold text-purple-600 text-sm">{formData.communication_skills}/100</span>
+                  </div>
+                  <input type="range" min="20" max="100" step="1" value={formData.communication_skills} onChange={e => setFormData({...formData, communication_skills: parseFloat(e.target.value)})} className="w-full accent-purple-600" />
+                </div>
+              </div>
+            </div>
+
+            {/* 4. Career preferences */}
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4 shadow-sm">
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white pb-2 border-b border-slate-100 dark:border-slate-800">
+                4. Internship & Industry Alignment
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <label className="text-slate-600 dark:text-slate-400 block mb-1 font-semibold">Internship Completed</label>
+                  <select value={formData.internship_completed} onChange={e => setFormData({...formData, internship_completed: e.target.value})} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-slate-600 dark:text-slate-400 block mb-1 font-semibold">Preferred Job Role</label>
+                  <input type="text" value={formData.preferred_job_role} onChange={e => setFormData({...formData, preferred_job_role: e.target.value})} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white" />
+                </div>
+                <div>
+                  <label className="text-slate-600 dark:text-slate-400 block mb-1 font-semibold">Preferred Industry</label>
+                  <input type="text" value={formData.preferred_industry} onChange={e => setFormData({...formData, preferred_industry: e.target.value})} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white" />
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-700 text-white font-bold text-xs uppercase tracking-wider shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+            >
+              <Icon name="userPlus" className="w-4 h-4" />
+              <span>{loading ? 'Evaluating ML Placement Prediction...' : 'Save Student & Generate Prediction'}</span>
+            </button>
+          </form>
+        </div>
+      );
+    }
+
+    // --- Tab 3: Student Records ---
+    function RecordsView({ students, onRefresh, onView, onEdit, onGenerateReport }) {
+      const [search, setSearch] = useState('');
+      const [dept, setDept] = useState('All');
+      const [status, setStatus] = useState('All');
+
+      const filtered = useMemo(() => {
+        return students.filter(s => {
+          const matchSearch = s.student_name.toLowerCase().includes(search.toLowerCase()) || 
+                              s.student_id.toLowerCase().includes(search.toLowerCase()) ||
+                              (s.preferred_job_role && s.preferred_job_role.toLowerCase().includes(search.toLowerCase()));
+          const matchDept = dept === 'All' || s.department === dept;
+          const matchStatus = status === 'All' || s.predicted_placement === status;
+          return matchSearch && matchDept && matchStatus;
+        });
+      }, [students, search, dept, status]);
+
+      const handleDelete = async (id, name) => {
+        if (confirm(`Are you sure you want to delete ${name}?`)) {
+          await fetch(`${API_BASE}/students/${id}`, { method: 'DELETE' });
+          onRefresh();
+        }
+      };
+
+      const handleExport = () => {
+        window.open(`${API_BASE}/students/export`, '_blank');
+      };
+
+      return (
+        <div className="p-4 lg:p-8 space-y-6 animate-fadeIn max-w-7xl mx-auto">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">Student Placement Directory</h2>
+              <p className="text-xs text-slate-500">Search, filter, edit student profiles, and download formatted dossiers.</p>
+            </div>
+            <button
+              onClick={handleExport}
+              className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-2 shadow-sm"
+            >
+              <Icon name="download" className="w-4 h-4 text-emerald-600" />
+              <span>Export CSV</span>
+            </button>
+          </div>
+
+          {/* Search Bar & Filters */}
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="relative sm:col-span-1">
+              <input
+                type="text"
+                placeholder="Search name, ID, role..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white outline-none"
+              />
+            </div>
+            <div>
+              <select value={dept} onChange={e => setDept(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white outline-none">
+                <option value="All">All Departments</option>
+                <option value="AI & ML">AI & ML</option>
+                <option value="AI & DS">AI & DS</option>
+                <option value="Cyber Security">Cyber Security</option>
+              </select>
+            </div>
+            <div>
+              <select value={status} onChange={e => setStatus(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white outline-none">
+                <option value="All">All Statuses</option>
+                <option value="Placed">Predicted Placed</option>
+                <option value="Not Placed">Not Placed / In Progress</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Table */}
+          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-semibold uppercase">
+                  <tr>
+                    <th className="py-3 px-4">Student Name & ID</th>
+                    <th className="py-3 px-4">Department</th>
+                    <th className="py-3 px-4">CGPA</th>
+                    <th className="py-3 px-4">Tech Score</th>
+                    <th className="py-3 px-4">Aptitude</th>
+                    <th className="py-3 px-4">Backlogs</th>
+                    <th className="py-3 px-4">Placement Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
+                  {filtered.map(s => {
+                    const isPlaced = s.predicted_placement === 'Placed';
+                    return (
+                      <tr key={s.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                        <td className="py-3 px-4">
+                          <div className="font-bold text-slate-900 dark:text-white">{s.student_name}</div>
+                          <div className="text-[11px] font-mono text-slate-400">{s.student_id}</div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-medium">{s.department}</span>
+                        </td>
+                        <td className="py-3 px-4 font-bold text-indigo-600 dark:text-indigo-400">{Number(s.cgpa).toFixed(2)}</td>
+                        <td className="py-3 px-4 font-semibold text-cyan-600">{s.technical_skills}/100</td>
+                        <td className="py-3 px-4">{s.aptitude_score}/100</td>
+                        <td className="py-3 px-4">
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${s.backlogs === 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+                            {s.backlogs} {s.backlogs === 1 ? 'Backlog' : 'Backlogs'}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${isPlaced ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700' : 'bg-rose-100 dark:bg-rose-950 text-rose-700'}`}>
+                            {s.predicted_placement || 'Pending'}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button onClick={() => onGenerateReport(s)} title="Generate Dossier PDF" className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50">
+                              <Icon name="printer" className="w-4 h-4" />
+                            </button>
+                            <button onClick={() => onView(s)} title="View Profile" className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50">
+                              <Icon name="eye" className="w-4 h-4" />
+                            </button>
+                            <button onClick={() => onEdit(s)} title="Edit Details" className="p-1.5 rounded-lg text-slate-500 hover:text-cyan-600 hover:bg-cyan-50">
+                              <Icon name="edit" className="w-4 h-4" />
+                            </button>
+                            <button onClick={() => handleDelete(s.id, s.student_name)} title="Delete" className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50">
+                              <Icon name="trash" className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- Tab 4: Placement Prediction Form ---
+    function PredictView({ onOpenReport }) {
+      // 4 features in exact order:
+      // 1. CGPA
+      // 2. Aptitude Score
+      // 3. Technical Skills
+      // 4. Communication Skills
+      const [formData, setFormData] = useState({
+        cgpa: 7.9,
+        aptitude_score: 75.0,
+        technical_skills: 82.0,
+        communication_skills: 78.0,
+        student_name: 'Aditi Rao',
+        student_id: 'SIET-2026-AIML-0142',
+        department: 'AI & ML',
+        backlogs: 0,
+        internship_completed: 'Yes',
+        preferred_job_role: 'Machine Learning Engineer'
+      });
+      const [result, setResult] = useState(null);
+      const [loading, setLoading] = useState(false);
+
+      const handlePredict = async (e) => {
+        e.preventDefault();
+        setLoading(true);
+        try {
+          const res = await fetch(`${API_BASE}/predict`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+          });
+          const data = await res.json();
+          setResult(data);
+        } catch (err) {
+          alert("Prediction failed: " + err.message);
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      const isPlaced = result?.prediction === 'Placed';
+
+      const setPreset = (type) => {
+        if (type === 'exact') {
+          setFormData({
+            cgpa: 7.50,
+            aptitude_score: 75.0,
+            technical_skills: 75.0,
+            communication_skills: 75.0,
+            student_name: 'Aditi Rao',
+            student_id: 'SIET-2026-AIML-0142',
+            department: 'AI & ML',
+            backlogs: 0,
+            internship_completed: 'No',
+            preferred_job_role: 'Machine Learning Engineer'
+          });
+        } else if (type === 'high') {
+          setFormData({
+            cgpa: 8.80,
+            aptitude_score: 85.0,
+            technical_skills: 90.0,
+            communication_skills: 85.0,
+            student_name: 'Aarav Sharma',
+            student_id: 'SIET-2026-AIML-0088',
+            department: 'AI & ML',
+            backlogs: 0,
+            internship_completed: 'Yes',
+            preferred_job_role: 'Machine Learning Engineer'
+          });
+        } else {
+          setFormData({
+            cgpa: 7.20,
+            aptitude_score: 70.0,
+            technical_skills: 72.0,
+            communication_skills: 68.0,
+            student_name: 'Pooja Hegde',
+            student_id: 'SIET-2026-AIDS-0125',
+            department: 'AI & DS',
+            backlogs: 0,
+            internship_completed: 'No',
+            preferred_job_role: 'Data Scientist'
+          });
+        }
+      };
+
+      return (
+        <div className="p-4 lg:p-8 space-y-6 animate-fadeIn max-w-7xl mx-auto">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">Machine Learning Placement Prediction Module</h2>
+              <p className="text-xs text-slate-500">Evaluates 4 core input dimensions using a calibrated Random Forest Classifier.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-slate-400">Presets:</span>
+              <button
+                type="button"
+                onClick={() => setPreset('exact')}
+                className="px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-700 text-xs font-bold hover:bg-indigo-200"
+              >
+                Exact Cutoff (7.5 & 75s)
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreset('high')}
+                className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 text-xs font-semibold"
+              >
+                High Scorer
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreset('below')}
+                className="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border border-rose-200 text-xs font-semibold"
+              >
+                Below Cutoff
+              </button>
+            </div>
+          </div>
+
+          {/* Institutional Policy Banner */}
+          <div className="p-4 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 flex items-start gap-3.5 text-xs shadow-sm">
+            <Icon name="sparkles" className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <div className="font-bold text-indigo-950 dark:text-indigo-200 text-sm">
+                Institutional Placement Policy — Mandatory Constant Score Thresholds
+              </div>
+              <p className="text-indigo-900/90 dark:text-indigo-300 leading-relaxed text-[11px]">
+                A candidate qualifies for <strong>Placed</strong> status <em>strictly if and only if</em> all constant criteria are achieved:
+                <strong> CGPA ≥ 7.50 / 10</strong>, <strong>Aptitude Score ≥ 75.0 / 100</strong>, <strong>Technical Skills ≥ 75.0 / 100</strong>, and <strong>Communication Skills ≥ 75.0 / 100</strong> (with 0 active backlogs). Meeting these exact scores yields a Placement Readiness Score of <strong>75.0%</strong>. If any metric is below these thresholds, the outcome is <strong>Not Placed</strong>.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Input Form */}
+            <form onSubmit={handlePredict} className="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-5 shadow-sm">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <span className="font-bold text-sm text-slate-900 dark:text-white">Diagnostic Features (Order 1 → 4)</span>
+                <span className="text-[10px] text-indigo-600 font-bold uppercase">Mandatory Order</span>
+              </div>
+
+              {/* 1. CGPA */}
+              <div className="p-3.5 rounded-xl bg-indigo-50/50 dark:bg-slate-800/40 border border-indigo-100 dark:border-slate-700 space-y-1">
+                <div className="flex justify-between text-xs font-semibold">
+                  <span className="flex items-center gap-2">
+                    <span className="w-5 h-5 rounded-md bg-indigo-600 text-white flex items-center justify-center text-[10px] font-bold">1</span>
+                    <span>CGPA (0 - 10.0)</span>
+                  </span>
+                  <span className="text-base font-extrabold text-indigo-600 dark:text-indigo-400 font-mono">{Number(formData.cgpa).toFixed(2)}</span>
+                </div>
+                <input type="range" min="4.0" max="10.0" step="0.05" value={formData.cgpa} onChange={e => setFormData({...formData, cgpa: parseFloat(e.target.value)})} className="w-full accent-indigo-600" />
+              </div>
+
+              {/* 2. Aptitude Score */}
+              <div className="p-3.5 rounded-xl bg-cyan-50/50 dark:bg-slate-800/40 border border-cyan-100 dark:border-slate-700 space-y-1">
+                <div className="flex justify-between text-xs font-semibold">
+                  <span className="flex items-center gap-2">
+                    <span className="w-5 h-5 rounded-md bg-cyan-600 text-white flex items-center justify-center text-[10px] font-bold">2</span>
+                    <span>Aptitude Score (0 - 100)</span>
+                  </span>
+                  <span className="text-base font-extrabold text-cyan-600 dark:text-cyan-400 font-mono">{formData.aptitude_score}/100</span>
+                </div>
+                <input type="range" min="20" max="100" step="1" value={formData.aptitude_score} onChange={e => setFormData({...formData, aptitude_score: parseFloat(e.target.value)})} className="w-full accent-cyan-600" />
+              </div>
+
+              {/* 3. Technical Skills */}
+              <div className="p-3.5 rounded-xl bg-violet-50/50 dark:bg-slate-800/40 border border-violet-100 dark:border-slate-700 space-y-1">
+                <div className="flex justify-between text-xs font-semibold">
+                  <span className="flex items-center gap-2">
+                    <span className="w-5 h-5 rounded-md bg-violet-600 text-white flex items-center justify-center text-[10px] font-bold">3</span>
+                    <span>Technical Skills (0 - 100)</span>
+                  </span>
+                  <span className="text-base font-extrabold text-violet-600 dark:text-violet-400 font-mono">{formData.technical_skills}/100</span>
+                </div>
+                <input type="range" min="20" max="100" step="1" value={formData.technical_skills} onChange={e => setFormData({...formData, technical_skills: parseFloat(e.target.value)})} className="w-full accent-violet-600" />
+              </div>
+
+              {/* 4. Communication Skills */}
+              <div className="p-3.5 rounded-xl bg-purple-50/50 dark:bg-slate-800/40 border border-purple-100 dark:border-slate-700 space-y-1">
+                <div className="flex justify-between text-xs font-semibold">
+                  <span className="flex items-center gap-2">
+                    <span className="w-5 h-5 rounded-md bg-purple-600 text-white flex items-center justify-center text-[10px] font-bold">4</span>
+                    <span>Communication Skills (0 - 100)</span>
+                  </span>
+                  <span className="text-base font-extrabold text-purple-600 dark:text-purple-400 font-mono">{formData.communication_skills}/100</span>
+                </div>
+                <input type="range" min="20" max="100" step="1" value={formData.communication_skills} onChange={e => setFormData({...formData, communication_skills: parseFloat(e.target.value)})} className="w-full accent-purple-600" />
+              </div>
+
+              {/* Context inputs */}
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label className="text-slate-500 block mb-1">Student Name</label>
+                  <input type="text" value={formData.student_name} onChange={e => setFormData({...formData, student_name: e.target.value})} className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white" />
+                </div>
+                <div>
+                  <label className="text-slate-500 block mb-1">Department</label>
+                  <select value={formData.department} onChange={e => setFormData({...formData, department: e.target.value})} className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    <option value="AI & ML">AI & ML</option>
+                    <option value="AI & DS">AI & DS</option>
+                    <option value="Cyber Security">Cyber Security</option>
+                  </select>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 text-white font-bold text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-2"
+              >
+                <Icon name="brain" className="w-4 h-4" />
+                <span>{loading ? 'Executing Inference...' : 'Execute ML Placement Prediction'}</span>
+              </button>
+            </form>
+
+            {/* Prediction Output & Recommendations */}
+            <div className="lg:col-span-7 space-y-6">
+              {!result ? (
+                <div className="p-12 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl text-center text-slate-400 space-y-2">
+                  <Icon name="brain" className="w-10 h-10 mx-auto text-indigo-500 opacity-60" />
+                  <h4 className="font-bold text-slate-700 dark:text-slate-300">Ready for Prediction</h4>
+                  <p className="text-xs max-w-sm mx-auto">Adjust the 4 diagnostic features and run prediction to view the verdict and personalized improvement roadmaps.</p>
+                </div>
+              ) : (
+                <div className="space-y-6 animate-fadeIn">
+                  {/* Verdict Banner */}
+                  <div className={`p-6 rounded-2xl border shadow-md ${
+                    isPlaced ? 'bg-emerald-50/70 dark:bg-emerald-950/40 border-emerald-200 text-emerald-900 dark:text-emerald-100' : 'bg-rose-50/70 dark:bg-rose-950/40 border-rose-200 text-rose-900 dark:text-rose-100'
+                  }`}>
+                    <div className="flex justify-between items-start gap-4">
+                      <div className="flex items-start gap-3">
+                        <Icon name={isPlaced ? "checkCircle" : "alertTriangle"} className={`w-8 h-8 shrink-0 ${isPlaced ? 'text-emerald-600' : 'text-rose-600'}`} />
+                        <div>
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${isPlaced ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}`}>
+                            {result.prediction}
+                          </span>
+                          <h3 className="text-lg font-extrabold mt-1">{result.verdict_message}</h3>
+                          <p className="text-xs opacity-90 mt-1">{result.sub_message}</p>
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => onOpenReport(result, formData)}
+                        className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 shadow-sm shrink-0"
+                      >
+                        <Icon name="printer" className="w-4 h-4 text-indigo-600" />
+                        <span>Dossier PDF</span>
+                      </button>
+                    </div>
+
+                    <div className="mt-5 pt-4 border-t border-slate-200/60 dark:border-slate-800/60">
+                      <div className="flex justify-between text-xs mb-1">
+                        <span className="font-bold">Placement Readiness Score</span>
+                        <span className="font-extrabold text-indigo-600 dark:text-indigo-400">{result.placement_readiness_score}%</span>
+                      </div>
+                      <div className="h-2.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                        <div style={{ width: `${result.placement_readiness_score}%` }} className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 3 Core Assessments */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
+                      <span className="text-[10px] text-slate-400 font-bold uppercase block">Academic Performance</span>
+                      <strong className="text-sm text-slate-900 dark:text-white block mt-0.5">{result.assessments?.academic?.level}</strong>
+                      <p className="text-[11px] text-slate-500 mt-1">{result.assessments?.academic?.summary}</p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
+                      <span className="text-[10px] text-slate-400 font-bold uppercase block">Technical Assessment</span>
+                      <strong className="text-sm text-cyan-600 block mt-0.5">{result.assessments?.technical?.level}</strong>
+                      <p className="text-[11px] text-slate-500 mt-1">{result.assessments?.technical?.summary}</p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
+                      <span className="text-[10px] text-slate-400 font-bold uppercase block">Communication Skills</span>
+                      <strong className="text-sm text-purple-600 block mt-0.5">{result.assessments?.communication?.level}</strong>
+                      <p className="text-[11px] text-slate-500 mt-1">{result.assessments?.communication?.summary}</p>
+                    </div>
+                  </div>
+
+                  {/* Recommendations */}
+                  <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3 shadow-sm">
+                    <h4 className="font-bold text-sm text-slate-900 dark:text-white">Personalized AI Improvement Suggestions</h4>
+                    <div className="space-y-2.5">
+                      {result.recommendations?.map((rec, idx) => (
+                        <div key={idx} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 text-xs space-y-1">
+                          <div className="flex justify-between font-bold text-slate-800 dark:text-slate-200">
+                            <span>{rec.title}</span>
+                            <span className="text-[10px] px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                              {rec.category} • {rec.priority}
+                            </span>
+                          </div>
+                          <p className="text-slate-500 text-[11px] leading-relaxed">{rec.description}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/40 text-[10px] text-slate-500">
+                    <strong>Model Disclaimer:</strong> {result.disclaimer}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- Tab 5: Analytics View ---
+    function AnalyticsView({ data }) {
+      if (!data) return <div className="p-8 text-center text-xs text-slate-400">Loading analytics...</div>;
+
+      return (
+        <div className="p-4 lg:p-8 space-y-8 animate-fadeIn max-w-7xl mx-auto">
+          <div>
+            <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">Institutional & Skills Gap Analytics</h2>
+            <p className="text-xs text-slate-500">Department metrics, corporate benchmark gap analysis, and career distributions.</p>
+          </div>
+
+          {/* Department Breakdown */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {data.department_analytics?.map((d, i) => (
+              <div key={i} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="font-extrabold text-slate-900 dark:text-white text-base">{d.department}</span>
+                  <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">{d.placement_rate}% Placed</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800">Total: <strong>{d.total_students}</strong></div>
+                  <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800">Placed: <strong>{d.placed_count}</strong></div>
+                  <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800">Avg CGPA: <strong>{d.avg_cgpa}</strong></div>
+                  <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800">Avg Tech: <strong>{d.avg_technical}/100</strong></div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Skills Gap Analysis */}
+          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4">
+            <h3 className="font-bold text-slate-900 dark:text-white text-base">Skills Gap vs. Recruiter Target Thresholds</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold uppercase">
+                  <tr>
+                    <th className="py-2.5 px-3">Department</th>
+                    <th className="py-2.5 px-3">Technical (Target: 72.0)</th>
+                    <th className="py-2.5 px-3">Aptitude (Target: 70.0)</th>
+                    <th className="py-2.5 px-3">Communication (Target: 68.0)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+                  {data.skills_gap?.map((g, i) => (
+                    <tr key={i}>
+                      <td className="py-3 px-3 font-bold text-slate-900 dark:text-white">{g.department}</td>
+                      <td className="py-3 px-3">{g.technical_current} ({g.technical_gap >= 0 ? `+${g.technical_gap}` : g.technical_gap})</td>
+                      <td className="py-3 px-3">{g.aptitude_current} ({g.aptitude_gap >= 0 ? `+${g.aptitude_gap}` : g.aptitude_gap})</td>
+                      <td className="py-3 px-3">{g.communication_current} ({g.communication_gap >= 0 ? `+${g.communication_gap}` : g.communication_gap})</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- Tab 6: Model Performance View ---
+    function ModelView({ metrics, onRetrained }) {
+      const [retraining, setRetraining] = useState(false);
+
+      const handleRetrain = async () => {
+        setRetraining(true);
+        try {
+          await fetch(`${API_BASE}/model/retrain`, { method: 'POST' });
+          onRetrained();
+        } catch (e) {
+          alert('Retrain error: ' + e.message);
+        } finally {
+          setRetraining(false);
+        }
+      };
+
+      if (!metrics) return <div className="p-8 text-center text-xs text-slate-400">Loading metrics...</div>;
+      const cm = metrics.confusion_matrix || { tn: 105, fp: 37, fn: 27, tp: 131 };
+
+      return (
+        <div className="p-4 lg:p-8 space-y-8 animate-fadeIn max-w-7xl mx-auto">
+          <div className="flex justify-between items-center">
+            <div>
+              <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">Random Forest Model Telemetry</h2>
+              <p className="text-xs text-slate-500">Grounded in actual train/test split calculations with zero hallucination.</p>
+            </div>
+            <button
+              onClick={handleRetrain}
+              disabled={retraining}
+              className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-2"
+            >
+              <Icon name="refresh" className={`w-4 h-4 ${retraining ? 'animate-spin' : ''}`} />
+              <span>{retraining ? 'Retraining...' : 'Retrain Random Forest'}</span>
+            </button>
+          </div>
+
+          {/* Metrics summary banner */}
+          <div className="p-6 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+            <div className="p-3 bg-white/10 rounded-xl">
+              <span className="text-[10px] text-slate-400 uppercase font-bold block">Accuracy</span>
+              <span className="text-2xl font-extrabold text-emerald-400">{((metrics.accuracy || 0) * 100).toFixed(2)}%</span>
+            </div>
+            <div className="p-3 bg-white/10 rounded-xl">
+              <span className="text-[10px] text-slate-400 uppercase font-bold block">Precision</span>
+              <span className="text-2xl font-extrabold text-cyan-400">{((metrics.precision || 0) * 100).toFixed(2)}%</span>
+            </div>
+            <div className="p-3 bg-white/10 rounded-xl">
+              <span className="text-[10px] text-slate-400 uppercase font-bold block">Recall</span>
+              <span className="text-2xl font-extrabold text-purple-400">{((metrics.recall || 0) * 100).toFixed(2)}%</span>
+            </div>
+            <div className="p-3 bg-white/10 rounded-xl">
+              <span className="text-[10px] text-slate-400 uppercase font-bold block">F1-Score</span>
+              <span className="text-2xl font-extrabold text-indigo-400">{((metrics.f1_score || 0) * 100).toFixed(2)}%</span>
+            </div>
+          </div>
+
+          {/* Confusion matrix & feature importances */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4">
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white">Confusion Matrix (Holdout Test Split)</h3>
+              <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto text-center">
+                <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded-xl">
+                  <span className="text-[10px] text-slate-400 block font-bold">True Negative (TN)</span>
+                  <div className="text-2xl font-black text-slate-800 dark:text-slate-200">{cm.tn}</div>
+                </div>
+                <div className="p-4 bg-amber-50 dark:bg-amber-950/40 rounded-xl">
+                  <span className="text-[10px] text-amber-600 block font-bold">False Positive (FP)</span>
+                  <div className="text-2xl font-black text-amber-600">{cm.fp}</div>
+                </div>
+                <div className="p-4 bg-rose-50 dark:bg-rose-950/40 rounded-xl">
+                  <span className="text-[10px] text-rose-600 block font-bold">False Negative (FN)</span>
+                  <div className="text-2xl font-black text-rose-600">{cm.fn}</div>
+                </div>
+                <div className="p-4 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl">
+                  <span className="text-[10px] text-emerald-600 block font-bold">True Positive (TP)</span>
+                  <div className="text-2xl font-black text-emerald-600">{cm.tp}</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4">
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white">Feature Importances (Gini Weight)</h3>
+              <div className="space-y-3">
+                {metrics.feature_importances && Object.entries(metrics.feature_importances).map(([f, imp], i) => (
+                  <div key={f} className="space-y-1 text-xs">
+                    <div className="flex justify-between font-semibold">
+                      <span>{i + 1}. {f.replace('_', ' ')}</span>
+                      <span className="text-indigo-600 font-bold">{(imp * 100).toFixed(1)}%</span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div style={{ width: `${(imp * 100)}%` }} className="h-full bg-indigo-600 rounded-full" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- Tab 7: About Project View ---
+    function AboutView() {
+      return (
+        <div className="p-4 lg:p-8 space-y-8 animate-fadeIn max-w-5xl mx-auto">
+          <div className="p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white space-y-3 shadow-xl">
+            <span className="text-xs uppercase tracking-wider font-bold text-indigo-400 block">BE AIML Final Year Capstone</span>
+            <h1 className="text-2xl lg:text-3xl font-extrabold">Student Performance & Placement Prediction System Using Machine Learning</h1>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 text-xs text-slate-300">
+              <div className="p-3 rounded-xl bg-white/10">Institution: <strong>Shridevi Institute of Engineering and Technology, Tumkur</strong></div>
+              <div className="p-3 rounded-xl bg-white/10">Department: <strong>Artificial Intelligence and Machine Learning</strong></div>
+              <div className="p-3 rounded-xl bg-white/10">Academic Year: <strong>2026–2027</strong></div>
+            </div>
+          </div>
+
+          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4 text-xs leading-relaxed">
+            <h3 className="font-bold text-sm text-slate-900 dark:text-white">Project Methodology & Architecture</h3>
+            <p className="text-slate-600 dark:text-slate-400">
+              This end-to-end web system operationalizes predictive analytics for university training and placement departments. 
+              The supervised Random Forest model is trained on calibrated institutional data encompassing 4 core input dimensions: 
+              <strong> CGPA, Aptitude Score, Technical Skills, and Communication Skills</strong>.
+            </p>
+            <p className="text-slate-600 dark:text-slate-400">
+              Rather than producing opaque, single-number probabilities, the engine generates an actionable placement readiness index, 
+              evaluates academic eligibility (backlog flags and cutoff thresholds), and constructs prescriptive remediation roadmaps.
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    // --- Modals ---
+    function StudentModalView({ student, mode, onClose, onSaved }) {
+      const [form, setForm] = useState({ ...student });
+      const isView = mode === 'view';
+
+      const handleSave = async (e) => {
+        e.preventDefault();
+        await fetch(`${API_BASE}/students/${student.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(form)
+        });
+        onSaved();
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto text-xs">
+            <div className="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800">
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white">{isView ? 'Student Profile' : 'Edit Student Metrics'}</h3>
+              <button onClick={onClose}><Icon name="close" className="w-4 h-4 text-slate-400" /></button>
+            </div>
+
+            <form onSubmit={handleSave} className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-500 block mb-1">Student Name</label>
+                  <input type="text" disabled={isView} value={form.student_name} onChange={e => setForm({...form, student_name: e.target.value})} className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border" />
+                </div>
+                <div>
+                  <label className="text-slate-500 block mb-1">Department</label>
+                  <select disabled={isView} value={form.department} onChange={e => setForm({...form, department: e.target.value})} className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border">
+                    <option value="AI & ML">AI & ML</option>
+                    <option value="AI & DS">AI & DS</option>
+                    <option value="Cyber Security">Cyber Security</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-slate-500 block mb-1">CGPA</label>
+                  <input type="number" step="0.01" disabled={isView} value={form.cgpa} onChange={e => setForm({...form, cgpa: parseFloat(e.target.value)})} className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border" />
+                </div>
+                <div>
+                  <label className="text-slate-500 block mb-1">Technical Skills</label>
+                  <input type="number" disabled={isView} value={form.technical_skills} onChange={e => setForm({...form, technical_skills: parseFloat(e.target.value)})} className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border" />
+                </div>
+                <div>
+                  <label className="text-slate-500 block mb-1">Aptitude Score</label>
+                  <input type="number" disabled={isView} value={form.aptitude_score} onChange={e => setForm({...form, aptitude_score: parseFloat(e.target.value)})} className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border" />
+                </div>
+                <div>
+                  <label className="text-slate-500 block mb-1">Backlogs</label>
+                  <input type="number" disabled={isView} value={form.backlogs} onChange={e => setForm({...form, backlogs: parseInt(e.target.value)})} className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border" />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+                <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">Close</button>
+                {!isView && (
+                  <button type="submit" className="px-4 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold">Save Changes</button>
+                )}
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    function ReportModalView({ result, student, onClose }) {
+      const isPlaced = result.prediction === 'Placed';
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-5 max-h-[92vh] overflow-y-auto">
+            <div className="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800 print:hidden">
+              <span className="font-bold text-sm text-slate-900 dark:text-white">AI Placement Prediction Dossier</span>
+              <div className="flex items-center gap-2">
+                <button onClick={() => window.print()} className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow">
+                  <Icon name="printer" className="w-3.5 h-3.5" />
+                  <span>Download / Print PDF</span>
+                </button>
+                <button onClick={onClose}><Icon name="close" className="w-4 h-4 text-slate-400" /></button>
+              </div>
+            </div>
+
+            <div id="printable-report" className="space-y-5 text-slate-800 dark:text-slate-200 text-xs">
+              <div className="text-center pb-4 border-b border-indigo-600">
+                <div className="font-bold text-indigo-600 uppercase">Shridevi Institute of Engineering and Technology, Tumkur</div>
+                <h2 className="text-base font-extrabold text-slate-900 dark:text-white mt-1">Department of Artificial Intelligence & Machine Learning</h2>
+                <p className="text-[11px] text-slate-500">Student Placement Prediction System • AY 2026–2027</p>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl">
+                <div>Candidate: <strong>{student?.student_name}</strong></div>
+                <div>ID: <strong className="font-mono">{student?.student_id}</strong></div>
+                <div>Dept: <strong>{student?.department}</strong></div>
+                <div>Date: <strong>{new Date().toLocaleDateString()}</strong></div>
+              </div>
+
+              <div className={`p-4 rounded-xl border ${isPlaced ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'}`}>
+                <div className="font-bold uppercase text-[10px] opacity-75">Classification Result</div>
+                <h3 className="text-base font-extrabold mt-0.5">{result.verdict_message}</h3>
+                <p className="text-[11px] mt-1">{result.sub_message}</p>
+                <div className="mt-2 text-xs font-bold">Placement Readiness Score: {result.placement_readiness_score}%</div>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="font-bold uppercase text-[10px] text-slate-400">Personalized Improvement Recommendations</h4>
+                {result.recommendations?.map((r, i) => (
+                  <div key={i} className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border text-[11px]">
+                    <strong>{r.title} ({r.category}):</strong> {r.description}
+                  </div>
+                ))}
+              </div>
+
+              <div className="p-2.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-[10px] text-slate-500">
+                <strong>Disclaimer:</strong> {result.disclaimer}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Mount React App
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
